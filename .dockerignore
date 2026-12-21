@@ -1,0 +1,7 @@
+data/
+models/
+learning/
+notebooks/
+tests/
+.git/
+**/__pycache__/

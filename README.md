@@ -14,7 +14,7 @@ I'm a pharmacist moving into healthcare data science, so part of the focus is on
 | 02 | [Next-year cost prediction](notebooks/02_cost_prediction.ipynb) | Feature engineering in SQL, regression, time-based validation | ✅ |
 | 03 | [Member segmentation](notebooks/03_member_segments.ipynb) | k-means clustering, segment profiling | ✅ |
 | 04 | [Suspicious claims and prescriptions](notebooks/04_claims_anomalies.ipynb) | Clinical rules in SQL, Isolation Forest, provider peer comparison | ✅ |
-| 05 | Model API and dashboard | FastAPI, Streamlit, Docker | ⏳ |
+| 05 | [API](app/api.py) and [dashboard](app/dashboard.py) | FastAPI, Streamlit, pytest, Docker | ✅ |
 | 06 | Data dictionary and management summary | Documentation | ⏳ |
 
 ## Findings so far
@@ -55,14 +55,36 @@ Some of the pharmacy flags only make sense with clinical knowledge. For example,
 ## Run it
 
 ```bash
-pip install -r requirements.txt
-
-# download and unzip the Synthea CSVs into data/raw/nov2021/
-# https://synthetichealth.github.io/synthea-sample-data/downloads/synthea_sample_data_csv_nov2021.zip
-
-python src/load_to_sqlite.py
-jupyter notebook notebooks/
+pip install -r requirements-dev.txt
+python src/setup_data.py        # downloads Synthea, builds the database, trains the model, builds the review queue
 ```
+
+**Dashboard:** `streamlit run app/dashboard.py`. It has three tabs: an overview by segment, member lookup (profile, predicted cost, review flags), and the review queue with filters and CSV export.
+
+**API:** `uvicorn api:app --app-dir app`, then open http://127.0.0.1:8000/docs
+
+| Endpoint | Returns |
+|---|---|
+| `GET /health` | model version and backtest metrics |
+| `POST /predict` | predicted next-year cost and a high-risk flag for a member profile |
+| `GET /members/{id}` | the same, for an existing member (as of end 2020) |
+
+```bash
+curl -X POST localhost:8000/predict -H "Content-Type: application/json" \
+  -d '{"age": 62, "male": true, "n_emergency": 1, "cost": 18000, "conditions": ["diabetes", "hypertension"]}'
+```
+
+**Tests:** `pytest tests`
+
+**Docker:**
+
+```bash
+docker build -t hmo-claims .
+docker run -p 8501:8501 hmo-claims                       # dashboard
+docker run -p 8000:8000 hmo-claims uvicorn api:app --app-dir app --host 0.0.0.0 --port 8000
+```
+
+**Notebooks:** `jupyter notebook notebooks/`
 
 ## Layout
 
@@ -72,6 +94,12 @@ src/features.py         member-year features built in SQL
 src/segments.py         k-means member segments with profile-based names
 src/rules.py            clinical and billing rules (SQL)
 src/anomaly.py          Isolation Forest and provider peer comparison
+src/review_queue.py     combines rules, model and provider signals into one queue
+src/train.py            trains and saves the production cost model
+src/setup_data.py       one command: download -> database -> model -> queue
+app/api.py              FastAPI prediction service
+app/dashboard.py        Streamlit dashboard
+tests/                  API tests
 notebooks/              one notebook per step
 data/, models/          generated locally, not committed
 ```
