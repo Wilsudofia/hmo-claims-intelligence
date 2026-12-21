@@ -13,7 +13,7 @@ I'm a pharmacist moving into healthcare data science, so part of the focus is on
 | 01 | [SQL exploration](notebooks/01_sql_exploration.ipynb) | SQL: joins, CTEs, window functions | ✅ |
 | 02 | [Next-year cost prediction](notebooks/02_cost_prediction.ipynb) | Feature engineering in SQL, regression, time-based validation | ✅ |
 | 03 | Member segmentation | Clustering | ⏳ |
-| 04 | Suspicious claims and prescriptions | Anomaly detection + clinical rules | ⏳ |
+| 04 | [Suspicious claims and prescriptions](notebooks/04_claims_anomalies.ipynb) | Clinical rules in SQL, Isolation Forest, provider peer comparison | ✅ |
 | 05 | Model API and dashboard | FastAPI, Streamlit, Docker | ⏳ |
 | 06 | Data dictionary and management summary | Documentation | ⏳ |
 
@@ -32,7 +32,13 @@ I'm a pharmacist moving into healthcare data science, so part of the focus is on
 
 Gradient boosting lowers average error by ~20% compared with the "same as last year" rule. It is no better at picking out the top-10% members, because the biggest misses are sudden acute events and pregnancies that claims history doesn't signal.
 
-**Some records are clinically implausible.** Acetaminophen/oxycodone prescriptions start in 1929–1946 (decades before the combination tablet was marketed) and run to 1,000+ dispenses with no recorded indication. These are flagged for the anomaly-detection step, not treated as real drug spend.
+**Claims review queue (notebook 04).** Three layers produce a ranked list of 379 records ($14.7M) active since 2019, each with its reason:
+
+- **7 clinical rules** written as SQL, e.g. visits billed after death, 90+ days of a short-acting opioid with no indication, opioid + benzodiazepine overlap (FDA boxed warning), drugs dated before the product existed, and cardiac lab procedures billed in urgent care.
+- **Isolation Forest** on claim features. About a fifth of its flags were legitimate COVID-19 isolation admissions, which is a reminder that unsupervised flags need a reviewer.
+- **Provider peer comparison.** 3 of 63 facilities bill 30–180× the peer median for the same visit type. Clinical review explained two of them (cardioversion and catheter ablation billed in urgent-care clinics), and that became a new rule.
+
+Some of the pharmacy flags only make sense with clinical knowledge. For example, acetaminophen/oxycodone "prescribed" in 1938 and still being billed, decades before the combination tablet existed.
 
 ## Run it
 
@@ -51,6 +57,8 @@ jupyter notebook notebooks/
 ```
 src/load_to_sqlite.py   CSV -> SQLite, drops direct identifiers
 src/features.py         member-year features built in SQL
+src/rules.py            clinical and billing rules (SQL)
+src/anomaly.py          Isolation Forest and provider peer comparison
 notebooks/              one notebook per step
 data/, models/          generated locally, not committed
 ```

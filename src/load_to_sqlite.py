@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw" / "nov2021" / "csv"
 DB = ROOT / "data" / "db" / "hmo.db"
 
-TABLES = ["patients", "encounters", "medications", "conditions",
+TABLES = ["patients", "encounters", "medications", "conditions", "procedures",
           "organizations", "providers", "payers"]
 
 # direct identifiers aren't needed for any analysis here
@@ -31,6 +31,8 @@ def main():
     con.execute("CREATE INDEX ix_enc_patient ON encounters(patient)")
     con.execute("CREATE INDEX ix_cond_patient ON conditions(patient)")
     con.execute("CREATE INDEX ix_med_patient ON medications(patient)")
+    con.execute("CREATE INDEX ix_med_encounter ON medications(encounter)")
+    con.execute("CREATE INDEX ix_proc_encounter ON procedures(encounter)")
     con.close()
 
 
