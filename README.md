@@ -12,7 +12,7 @@ I'm a pharmacist moving into healthcare data science, so part of the focus is on
 |---|---|---|---|
 | 01 | [SQL exploration](notebooks/01_sql_exploration.ipynb) | SQL: joins, CTEs, window functions | ✅ |
 | 02 | [Next-year cost prediction](notebooks/02_cost_prediction.ipynb) | Feature engineering in SQL, regression, time-based validation | ✅ |
-| 03 | Member segmentation | Clustering | ⏳ |
+| 03 | [Member segmentation](notebooks/03_member_segments.ipynb) | k-means clustering, segment profiling | ✅ |
 | 04 | [Suspicious claims and prescriptions](notebooks/04_claims_anomalies.ipynb) | Clinical rules in SQL, Isolation Forest, provider peer comparison | ✅ |
 | 05 | Model API and dashboard | FastAPI, Streamlit, Docker | ⏳ |
 | 06 | Data dictionary and management summary | Documentation | ⏳ |
@@ -31,6 +31,18 @@ I'm a pharmacist moving into healthcare data science, so part of the focus is on
 | Baseline: same as last year | $16,061 | 0.42 | 52% |
 
 Gradient boosting lowers average error by ~20% compared with the "same as last year" rule. It is no better at picking out the top-10% members, because the biggest misses are sudden acute events and pregnancies that claims history doesn't signal.
+
+**Five member segments (notebook 03).** k-means on age, cost, utilisation, pregnancy, chronic conditions and medicines:
+
+| Segment | Members | Share of next-year cost | Care focus |
+|---|---|---|---|
+| Complex chronic | 1% | 16% | Case management, medication review |
+| Maternity | 6% | 18% | Early antenatal registration, delivery pathway |
+| Cardiometabolic risk | 47% | 29% | BP/glucose monitoring, refill adherence |
+| Young & healthy | 39% | 35% | Prevention, early pregnancy enrolment |
+| Non-users | 7% | 2% | Screening invitations |
+
+The "Young & healthy" average is driven by new pregnancies: ~5% of the segment, a third of its cost.
 
 **Claims review queue (notebook 04).** Three layers produce a ranked list of 379 records ($14.7M) active since 2019, each with its reason:
 
@@ -57,6 +69,7 @@ jupyter notebook notebooks/
 ```
 src/load_to_sqlite.py   CSV -> SQLite, drops direct identifiers
 src/features.py         member-year features built in SQL
+src/segments.py         k-means member segments with profile-based names
 src/rules.py            clinical and billing rules (SQL)
 src/anomaly.py          Isolation Forest and provider peer comparison
 notebooks/              one notebook per step
