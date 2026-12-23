@@ -1,4 +1,5 @@
-import io
+import shutil
+import tempfile
 import zipfile
 from pathlib import Path
 from urllib.request import urlopen
@@ -14,11 +15,18 @@ URL = ("https://synthetichealth.github.io/synthea-sample-data/downloads/"
 
 
 def download():
-    if (RAW / "csv" / "patients.csv").exists():
+    needed = {f"{t}.csv" for t in load_to_sqlite.TABLES}
+    if all((RAW / "csv" / f).exists() for f in needed):
         return
     print("downloading Synthea sample data...")
-    with urlopen(URL) as resp:
-        zipfile.ZipFile(io.BytesIO(resp.read())).extractall(RAW)
+    with tempfile.TemporaryFile() as tmp:
+        with urlopen(URL) as resp:
+            shutil.copyfileobj(resp, tmp)
+        with zipfile.ZipFile(tmp) as zf:
+            # the archive is ~540 MB unzipped; only the tables we load are extracted
+            for name in zf.namelist():
+                if Path(name).name in needed:
+                    zf.extract(name, RAW)
 
 
 def main():
