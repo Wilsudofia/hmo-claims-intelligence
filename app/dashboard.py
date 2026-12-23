@@ -79,8 +79,8 @@ with overview:
                               alt.Tooltip("per_member:Q", title="Per member", format="$,.0f"),
                               alt.Tooltip("share:Q", title="Share of cost", format=".0%")])
              .properties(height=230))
-    st.altair_chart(chart, use_container_width=True)
-    st.dataframe(by_seg.rename(columns=str.title), hide_index=True, use_container_width=True,
+    st.altair_chart(chart, width="stretch")
+    st.dataframe(by_seg.rename(columns=str.title), hide_index=True, width="stretch",
                  column_config={"Predicted": st.column_config.NumberColumn(format="$%,.0f"),
                                 "Per_Member": st.column_config.NumberColumn("Per member", format="$%,.0f"),
                                 "Share": st.column_config.NumberColumn(format="percent"),
@@ -97,7 +97,7 @@ with member_tab:
         view = view.sort_values("predicted", ascending=False)
         table = view.assign(member=view.patient.str[:8], sex=view.male.map({1: "M", 0: "F"}))[
             ["member", "age", "sex", "segment", "cost", "predicted", "high_risk", "open_flags"]]
-        st.dataframe(table, hide_index=True, use_container_width=True, height=420,
+        st.dataframe(table, hide_index=True, width="stretch", height=420,
                      column_config={"cost": st.column_config.NumberColumn(f"{SCORING_YEAR} cost", format="$%,.0f"),
                                     "predicted": st.column_config.NumberColumn("Predicted", format="$%,.0f"),
                                     "high_risk": "High risk", "open_flags": "Flags"})
@@ -117,7 +117,7 @@ with member_tab:
             mflags = queue[queue.patient == choice]
             if len(mflags):
                 st.write("**Review flags**")
-                st.dataframe(mflags[["signals", "amount", "detail"]], hide_index=True, use_container_width=True,
+                st.dataframe(mflags[["signals", "amount", "detail"]], hide_index=True, width="stretch",
                              column_config={"amount": st.column_config.NumberColumn(format="$%,.0f")})
 
 with queue_tab:
@@ -129,7 +129,7 @@ with queue_tab:
         q = q[q.signals.apply(lambda s: any(p in s.split(", ") for p in picked))]
     st.write(f"{len(q):,} records · ${q.amount.sum():,.0f}")
     st.dataframe(q.assign(member=q.patient.str[:8])[["record_type", "member", "signals", "n_signals", "amount", "detail"]],
-                 hide_index=True, use_container_width=True, height=480,
+                 hide_index=True, width="stretch", height=480,
                  column_config={"amount": st.column_config.NumberColumn(format="$%,.0f"),
                                 "n_signals": "Signals (n)"})
     st.download_button("Download CSV", q.to_csv(index=False), "review_queue.csv", "text/csv")
